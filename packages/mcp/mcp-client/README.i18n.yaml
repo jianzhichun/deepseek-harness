@@ -26,6 +26,9 @@
 /deepseek-ai-dsh-mcp-client/use-this-package/calling-tools-and-reading-results:
   en: cad16c6102b0e316
   zh: 03841eea6ead54cd
+/deepseek-ai-dsh-mcp-client/use-this-package/notification-messages:
+  en: 4c2a706e1c419ef4
+  zh: 4cf9026619e6ac28
 /deepseek-ai-dsh-mcp-client/use-this-package/startup-updates-and-reconnection:
   en: 213d2d67088beccc
   zh: 1e3ff5454c937f11
@@ -39,8 +42,8 @@
   en: 4e213d68082b07f0
   zh: 7617949ba46a3b63
 /deepseek-ai-dsh-mcp-client/understand-the-implementation/source-map:
-  en: a24bab044e8ded03
-  zh: b02c605363467b83
+  en: b13c3b319c90c8f9
+  zh: bb3d15983d569d6b
 /deepseek-ai-dsh-mcp-client/understand-the-implementation/lifecycle-and-sync:
   en: 1793a89464c70cec
   zh: fcf7b9c2eb343ce3

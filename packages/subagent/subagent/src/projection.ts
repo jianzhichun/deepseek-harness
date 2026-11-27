@@ -6,12 +6,12 @@
  */
 
 import { z } from 'zod'
-import { SessionSeq } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { foldSubagentDescriptor } from './descriptor.ts'
 import type { SubagentDescriptorData } from './descriptor.ts'
-import type { SubagentIdentityProjection, SubagentTimingProjection } from './projection-types.ts'
+import type { SubagentIdentityProjection, SubagentMessageProjectionEntry, SubagentTimingProjection } from './projection-types.ts'
 
 /** Fold state for a subagent's latest timing snapshot. */
 export interface TimingState {
@@ -182,3 +182,49 @@ export const subagentIdentityProjectionDefinition = {
   // would replay into a value the schema rejects, so it must refold instead.
   stateVersion: 2,
 } satisfies ProjectionDefinition<'subagent', IdentityState>
+
+/** Linear received-message state used by the current collaboration timeline. */
+export interface MessageState {
+  messages: SubagentMessageProjectionEntry[]
+}
+
+const messageSchema: z.ZodType<SubagentMessageProjectionEntry> = z.object({
+  seq: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).transform(SessionSeq),
+  time: z.number().int().nonnegative(),
+  senderSessionId: z.string().min(1).transform(SessionId),
+  senderName: z.string(),
+  text: z.string(),
+}).strict()
+
+const messageStateSchema: z.ZodType<MessageState> = z.object({ messages: z.array(messageSchema) }).strict()
+const messageViewSchema = z.array(messageSchema)
+
+/**
+ * Retain received Agent messages in target-session order. The timeline is the
+ * current consumer of this linear text state; rich content remains in the linked
+ * Session rather than being duplicated into the projection.
+ */
+export const subagentMessageProjectionDefinition = {
+  key: 'subagentMessages',
+  stateSchema: messageStateSchema,
+  init: (): MessageState => ({ messages: [] }),
+  apply: (state, event) => {
+    if (event.type !== 'user/message') return state
+    const rawSource: unknown = event.data.source
+    if (typeof rawSource !== 'object' || rawSource === null || Array.isArray(rawSource)) return state
+    const source = rawSource as Record<string, unknown>
+    const kind = source.kind
+    if (kind !== 'agent-message' && kind !== 'team-message') return state
+    const rawSender = kind === 'agent-message' ? source.senderSessionId : source.senderId
+    if (typeof rawSender !== 'string' || rawSender === '') return state
+    const content = kind === 'agent-message' ? event.data.content.slice(1) : event.data.content
+    const text = content.flatMap(block => block.type === 'text' ? [block.text] : []).join('')
+    const entry: SubagentMessageProjectionEntry = {
+      seq: event.seq, time: event.time, senderSessionId: SessionId(rawSender),
+      senderName: typeof source.senderName === 'string' ? source.senderName : '', text,
+    }
+    return { messages: [...state.messages, entry] }
+  },
+  wire: { viewSchema: messageViewSchema, view: state => state.messages, summary: false },
+  stateVersion: 1,
+} satisfies ProjectionDefinition<'subagentMessages', MessageState>

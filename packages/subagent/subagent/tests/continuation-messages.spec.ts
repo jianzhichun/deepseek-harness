@@ -1,13 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { createUserMessage, ToolCallId, type ContentBlock } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
-import { createSettlementMessage } from '../src/continuation-messages.ts'
+import { createSettlementMessage, createAgentMessage } from '../src/continuation-messages.ts'
+import type { Agent } from '@deepseek-ai/dsh-agent'
 
 const childId = SessionId('settled-child')
 const childName = 'reviewer/checker'
 const summary = { type: 'text', text: `Background subagent ${childName} finished and will do no further work unless you send it more.` }
 const reasoning: ContentBlock = { type: 'reasoning', text: 'private child reasoning' }
 const toolCall: ContentBlock = { type: 'tool-call', id: ToolCallId('child-call'), name: 'read', arguments: '{}' }
+
+describe('Agent message attribution', () => {
+  it('records the full sender path for the notification card', () => {
+    const sender = { id: childId } as Agent
+    const message = createAgentMessage(sender, childName, [{ type: 'text', text: 'Ready.' }])
+    expect(message.source).toEqual({
+      kind: 'agent-message', form: 'relay', senderSessionId: childId, senderName: childName,
+    })
+    expect(message.content).toEqual([
+      { type: 'text', text: `Agent ${childName} sent a message: ` }, { type: 'text', text: 'Ready.' },
+    ])
+  })
+
+  it('reads historical Agent messages without a recorded sender name', () => {
+    const source = { kind: 'agent-message' as const, form: 'relay' as const, senderSessionId: childId }
+    const message = createUserMessage({ source, content: [{ type: 'text', text: 'Historical' }] })
+    expect(message.source).toEqual(source)
+  })
+})
 
 describe('settlement attribution', () => {
   it.each(['completed', 'aborted', 'max-tokens', 'refusal', 'error'] as const)(

@@ -205,6 +205,8 @@ interface AgentMessageSource {
   readonly form: 'relay'
   /** Session id of the Agent whose tool call produced the message. */
   readonly senderSessionId: SessionId
+  /** Full model-facing Agent path recorded at delivery; absent on historical messages. */
+  readonly senderName?: string
 }
 ```
 
@@ -251,6 +253,24 @@ type SubagentInterruptAuthority =
 ## Durable enumeration
 
 The parent-owned `subagentCatalog` projection lists all local children and parent-delivery external children. Caller-delivery external executions leave membership and result collection to their caller; local workflow children remain discoverable after completion. External entries carry `mode: 'external'` and cannot open a child Session or accept follow-ups. Catalog entries record membership at creation without execution status. `list_agents` exposes the root and reachable continuable descendants with `running` or `inactive` activity; see the [control tool](../../packages/subagent/tool-subagent-control/README.md#list_agents).
+
+The summary-excluded `subagentMessages` projection retains received Agent messages for the collaboration timeline. Text excludes the producer's attribution prefix; rich content remains available through the receiving Session.
+
+```ts type-equiv
+/** One received Agent message retained for the collaboration timeline. */
+interface SubagentMessageProjectionEntry {
+  /** Event sequence in the receiving Session. */
+  readonly seq: SessionSeq
+  /** Event commit time in epoch milliseconds. */
+  readonly time: number
+  /** Sending Agent's Session identity. */
+  readonly senderSessionId: SessionId
+  /** Recorded full Agent path, or an empty string on historical messages. */
+  readonly senderName: string
+  /** Text body without the producer's attribution prefix; rich content stays in the linked Session. */
+  readonly text: string
+}
+```
 
 ## Results and backend handles
 

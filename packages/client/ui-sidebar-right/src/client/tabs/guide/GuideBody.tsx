@@ -142,7 +142,7 @@ export function GuideBody({
         <div className={css.searchRow}>
           <Input
             type="search"
-            className={css.search}
+            className={css.search ?? ''}
             icon={<IconSearchOutlineRegular size={16} />}
             value={query}
             placeholder={t('tab.guide.search')}

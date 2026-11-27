@@ -145,7 +145,7 @@ describe('subagent sibling messages', () => {
     await ctx.subagents.sendMessage(sender, b, [{ type: 'text', text: 'hello' }], { signal })
     const delivered = (await storedUserMessages(ctx, b)).find(event => event.data.source.kind === 'agent-message')!
     expect(textOf(delivered)).toBe('Agent agent-1 sent a message: hello')
-    expect(delivered.data.source).toEqual({ kind: 'agent-message', form: 'relay', senderSessionId: a })
+    expect(delivered.data.source).toEqual({ kind: 'agent-message', form: 'relay', senderSessionId: a, senderName: 'agent-1' })
     ctx.subagents.interrupt(a, { kind: 'ancestor', agent: parent })
     await settled(ctx, a)
   })
@@ -239,7 +239,7 @@ describe('tree-wide messages', () => {
     const messages = await storedUserMessages(ctx, leafId)
     const delivered = messages.find(event => event.data.source.kind === 'agent-message')!
     expect(textOf(delivered)).toBe('Agent agent-2 sent a message: cold cousin')
-    expect(delivered.data.source).toEqual({ kind: 'agent-message', form: 'relay', senderSessionId: a })
+    expect(delivered.data.source).toEqual({ kind: 'agent-message', form: 'relay', senderSessionId: a, senderName: 'agent-1' })
     await settled(ctx, branchId)
     expect(resumed).toEqual([{ id: leafId, parent: branchId }])
     expect(ctx.agents.get(branchId)).toBeUndefined()

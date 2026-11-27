@@ -17,6 +17,8 @@ export interface AgentMessageSource {
   readonly form: 'relay'
   /** Session id of the Agent whose tool call produced the message. */
   readonly senderSessionId: SessionId
+  /** Full model-facing Agent path recorded at delivery; absent on historical messages. */
+  readonly senderName?: string
 }
 
 /**
@@ -46,11 +48,12 @@ declare module '@deepseek-ai/dsh-llm' {
 }
 
 /** Build durable attribution for one Agent message. */
-function agentMessageSource(sender: Agent): AgentMessageSource {
+function agentMessageSource(sender: Agent, senderName: string): AgentMessageSource {
   return {
     kind: 'agent-message',
     form: 'relay',
     senderSessionId: sender.id,
+    senderName,
   }
 }
 
@@ -71,7 +74,7 @@ export function createAgentMessage(
       { type: 'text' as const, text: `Agent ${senderName} sent a message: ` },
       ...content,
     ],
-    source: agentMessageSource(sender),
+    source: agentMessageSource(sender, senderName),
   })
 }
 

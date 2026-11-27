@@ -89,6 +89,10 @@ kind: "package-reference"
 
 当前模型接受图片输入且 harness 启用了附件功能时支持图片；图片会像其他图片一样出现在对话中。不支持图片时——以及服务器返回音频或嵌入资源时——模型会看到清晰的诊断消息，而不是什么都没有。
 
+### 通知消息
+
+消费者接受一条 MCP 通知后，可调用 `createMcpNotificationMessage()` 创建不可变的 user-role 消息，其中包含 `source.kind: 'mcp-notification'`、配置的服务器名称、原始 method、有长度上限的摘要及准入正文。该辅助函数只构造消息：订阅、过滤、去重，以及是否调用 `Agent.followup()` 或 `Agent.inject()` 均由消费者负责。
+
 ### 启动、工具更新与重连
 
 服务器的工具会在 harness 开始首个轮次之前出现。设置 `startupTimeoutMs` 可约束每次连接尝试，包括模板解析与初次工具发现；省略时不添加覆盖整次尝试的截止时间。工具列表通知会刷新已注册工具；发现失败保留上一组工具，注册冲突则关闭连接并按重连策略处理。
@@ -132,13 +136,14 @@ kind: "package-reference"
 | [`src/credentials.ts`](src/credentials.ts) | 运行时模板绑定，并替换每个已解析的值 |
 | [`src/templates.ts`](src/templates.ts) | 凭据模板语法、替换与引用发现 |
 | [`src/server-context.ts`](src/server-context.ts) | 资源提供方注册与字面服务器指令 |
+| [`src/notifications.ts`](src/notifications.ts) | 消费者显式把准入的 MCP 通知转换成带来源的消息 |
 | [`src/tools.ts`](src/tools.ts) | 工具桥接：发现、命名、注册交换、执行、图片投影 |
 | [`src/transport.ts`](src/transport.ts) | 传输工厂：带清洗环境的 stdio spawn、Streamable HTTP |
 | [`src/status.ts`](src/status.ts) | 以 Fiber 为键的状态单元，保留最终清理结果 |
 | [`src/probe.ts`](src/probe.ts) | 一次性探测：连接、取身份、列工具、关闭——不注册任何东西 |
 | [`src/deadline.ts`](src/deadline.ts) | 启动与探测预算共用的结算截止器 |
 | [`src/diagnostic.ts`](src/diagnostic.ts) | 原因链诊断与密钥值替换 |
-| [`src/types.ts`](src/types.ts) | 客户端可用的连接状态与探测结果类型（`./types`） |
+| [`src/types.ts`](src/types.ts) | 客户端可用的连接状态、探测结果与通知来源类型（`./types`） |
 
 导出的 `createMcpToolDefinition(ctx, options)` 将上游工具 schema 和原始结果回调适配到相同的规范值、错误和持久化图像投影。每次回调都收到原样的 `ToolExecution`，包括其 Agent 和取消信号；SDK 的规范类型校验会在投影前检查返回结果。调用方负责注册、取消截止时间和提供方卸载。原生 Cua Driver 提供方使用此适配函数，无需打开 MCP 传输。
 

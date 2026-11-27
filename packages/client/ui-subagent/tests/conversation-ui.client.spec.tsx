@@ -154,8 +154,10 @@ function props(
     useSession: <T,>(select: (snapshot: SessionSnapshot) => T): T => select(snapshot),
     openChild: vi.fn(),
     openChildAside: vi.fn(),
+    openSession: vi.fn(),
     refreshProjection: vi.fn(),
     prepareCatalog: vi.fn<(id: SessionId) => Promise<void>>().mockResolvedValue(),
+    prepareTree: vi.fn<(id: SessionId) => Promise<void>>().mockResolvedValue(),
     renderSlot: vi.fn(() => null),
     lineageSessionId: PARENT,
     displayTitle: 'Parent title',
@@ -1296,8 +1298,9 @@ describe('SubagentHeaderLineage', () => {
     expect(screen.queryByText('private diagnostic')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
     expect(input.refreshProjection).not.toHaveBeenCalled()
+    expect(input.prepareTree).toHaveBeenCalledExactlyOnceWith(PARENT)
     fireEvent.click(screen.getByRole('button', { name: '重试' }))
-    expect(input.prepareCatalog.mock.calls).toEqual([[PARENT], [CHILD]])
+    expect(input.prepareCatalog.mock.calls).toEqual([[CHILD]])
     expect(input.refreshProjection).not.toHaveBeenCalled()
     expect(input.openChild).not.toHaveBeenCalled()
     state = { ...state, projectionsBySession: {
@@ -1355,33 +1358,35 @@ describe('SubagentHeaderLineage', () => {
     expect(screen.getByRole('treeitem', { name: /indexer/ })).toBeTruthy()
   })
 
-  it('prepares only explicitly opened levels', () => {
+  it('prepares the tree on open and refreshes an explicitly expanded branch', () => {
     const input = props(catalog(), {
       [CHILD]: catalog({ entries: [{ id: GRANDCHILD, mode: 'continuable', label: 'indexer', activity: 'inactive' }] }),
     })
     render(<HeaderCatalog {...input} />)
     const trigger = screen.getByRole('button', { name: /\d+ 个子智能体$/ })
     hoverCatalog(trigger)
-    expect(input.prepareCatalog).not.toHaveBeenCalled()
+    expect(input.prepareTree).not.toHaveBeenCalled()
     fireEvent.click(trigger)
+    expect(input.prepareTree).toHaveBeenCalledExactlyOnceWith(PARENT)
     fireEvent.click(screen.getByRole('button', { name: '展开 worker 的下级子智能体' }))
-    expect(input.prepareCatalog.mock.calls).toEqual([[PARENT], [CHILD]])
+    expect(input.prepareCatalog.mock.calls).toEqual([[CHILD]])
     fireEvent.click(screen.getByRole('button', { name: '收起 worker 的下级子智能体' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    expect(input.prepareCatalog).toHaveBeenCalledTimes(2)
+    expect(input.prepareCatalog).toHaveBeenCalledOnce()
     fireEvent.keyDown(trigger, { key: 'ArrowDown' })
-    expect(input.prepareCatalog.mock.calls.at(-1)).toEqual([PARENT])
+    expect(input.prepareTree).toHaveBeenCalledTimes(2)
+    expect(input.prepareTree.mock.calls.at(-1)).toEqual([PARENT])
   })
 
   it('reports an unexpected explicit catalog failure', async () => {
     const input = props(catalog())
     const failure = new Error('projection reader failed')
-    input.prepareCatalog.mockRejectedValueOnce(failure)
+    input.prepareTree.mockRejectedValueOnce(failure)
     const report = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       render(<HeaderCatalog {...input} />)
       fireEvent.click(screen.getByRole('button', { name: /\d+ 个子智能体$/ }))
-      await vi.waitFor(() => { expect(report).toHaveBeenCalledWith('[ui-subagent] catalog discovery failed:', failure) })
+      await vi.waitFor(() => { expect(report).toHaveBeenCalledWith('[ui-subagent] tree discovery failed:', failure) })
     } finally {
       report.mockRestore()
     }

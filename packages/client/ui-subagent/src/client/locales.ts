@@ -6,6 +6,7 @@ export const NS = 'subagent'
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
   'section.title': '子智能体',
+  'timeline.title': 'Agent 交流',
   'section.empty': '暂无子智能体',
   'progress.completed': '{count} 已完成',
   'progress.active': '{count} 进行中',
@@ -57,6 +58,7 @@ export const zh = {
 /** English dictionary, key-identical to the Chinese source of truth. */
 export const en: Record<SubagentKey, string> = {
   'section.title': 'Subagents',
+  'timeline.title': 'Agent messages',
   'section.empty': 'No subagents',
   'progress.completed': '{count} completed',
   'progress.active': '{count} in progress',
@@ -111,6 +113,7 @@ export type SubagentKey = keyof typeof zh
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   'section.title': 'サブエージェント',
+  'timeline.title': 'エージェント メッセージ',
   'section.empty': 'サブエージェントはありません',
   'progress.completed': '{count}件完了',
   'progress.active': '{count}件進行中',
@@ -162,6 +165,7 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   'section.title': 'Subagentes',
+  'timeline.title': 'Mensajes de agentes',
   'section.empty': 'No hay subagentes',
   'progress.completed': '{count} completado',
   'progress.active': '{count} en progreso',
@@ -213,6 +217,7 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   'section.title': 'Sous-agents',
+  'timeline.title': 'Messages des agents',
   'section.empty': 'Aucun sous-agent',
   'progress.completed': '{count} terminé',
   'progress.active': '{count} en cours',
@@ -264,6 +269,7 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   'section.title': 'Subagenten',
+  'timeline.title': 'Agent-Nachrichten',
   'section.empty': 'Keine Subagenten',
   'progress.completed': '{count} abgeschlossen',
   'progress.active': '{count} in Bearbeitung',
@@ -315,6 +321,7 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   'section.title': 'Субагенты',
+  'timeline.title': 'Сообщения агентов',
   'section.empty': 'Нет субагентов',
   'progress.completed': '{count} завершено',
   'progress.active': '{count} в процессе',
@@ -366,6 +373,7 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   'section.title': 'Subagentes',
+  'timeline.title': 'Mensagens de agentes',
   'section.empty': 'Nenhum subagente',
   'progress.completed': '{count} concluído',
   'progress.active': '{count} em andamento',

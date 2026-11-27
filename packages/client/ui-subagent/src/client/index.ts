@@ -62,6 +62,23 @@ export function apply(ctx: ClientContext): void {
         preferNewPane: true,
       })
     },
+    openSession(sessionId: SessionId) {
+      ctx.uiWorkspace.openSession(ctx.sessions.subagentAddress(sessionId) ?? sessionId)
+    },
+    async prepareTree(rootSessionId: SessionId) {
+      const visited = new Set<SessionId>()
+      const visit = async (sessionId: SessionId): Promise<void> => {
+        if (visited.has(sessionId)) return
+        visited.add(sessionId)
+        await ctx.sessions.refreshProjections(sessionId)
+        const projection = ctx.sessions.list.getSnapshot().projectionsBySession[sessionId]
+        if (projection?.state !== 'ready') return
+        for (const entry of projection.values.subagentCatalog ?? []) {
+          if (entry.mode !== 'external') await visit(entry.id)
+        }
+      }
+      await visit(rootSessionId)
+    },
     async prepareCatalog(parentSessionId: SessionId) {
       await ctx.sessions.refreshProjections(parentSessionId)
       const parent = ctx.sessions.list.getSnapshot().projectionsBySession[parentSessionId]

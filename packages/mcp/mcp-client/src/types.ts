@@ -4,6 +4,25 @@
  * @module @deepseek-ai/dsh-mcp-client/types
  */
 
+/** Durable attribution for a consumer-admitted MCP server notification. */
+export interface McpNotificationMessageSource {
+  readonly kind: 'mcp-notification'
+  /** A one-off notification shown as a non-human Turn trigger. */
+  readonly form: 'notice'
+  /** Configured local server name, not the untrusted remote serverInfo.name. */
+  readonly serverName: string
+  /** Original MCP notification method. */
+  readonly method: string
+  /** Consumer-written one-line account shown without expanding the card. */
+  readonly summary: string
+}
+
+declare module '@deepseek-ai/dsh-llm' {
+  interface MessageSourceMap {
+    'mcp-notification': McpNotificationMessageSource
+  }
+}
+
 /** Transport closure and local cleanup are reported independently. */
 export interface McpCloseResult {
   /** Transport closure is confirmed, or no transport was created; unfinished negotiation remains unconfirmed. */

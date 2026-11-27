@@ -1,4 +1,5 @@
 /** Presentation of durable non-human messages claimed to begin a Turn. */
+import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ContextMessageNode } from '../contract/snapshot.ts'
 import type { ChatKey } from '../locale.ts'
 
@@ -11,6 +12,21 @@ function record(value: unknown): Record<string, unknown> {
 
 function field(source: Record<string, unknown>, key: string): string {
   return typeof source[key] === 'string' ? source[key] : ''
+}
+
+/**
+ * Sender identity recorded by current Agent messages and historical Team messages.
+ * @param source - durable message source, including an unknown historical variant.
+ * @returns branded sender Session id and recorded name, or undefined when the source has neither.
+ */
+export function turnTriggerSender(source: unknown): { id: SessionId; name?: string } | undefined {
+  const value = record(source)
+  const kind = field(value, 'kind')
+  const id = kind === 'agent-message' ? field(value, 'senderSessionId')
+    : kind === 'team-message' ? field(value, 'senderId') : ''
+  if (id === '') return undefined
+  const name = field(value, 'senderName')
+  return { id: SessionId(id), ...name ? { name } : {} }
 }
 
 /** Missing or malformed historical reasons stay generic; unfamiliar reasons never imply success. */
@@ -35,12 +51,18 @@ function subagentTitle(reason: unknown): ChatKey {
 export function turnTriggerDetails(node: ContextMessageNode): {
   title: ChatKey
   icon: TurnTriggerIcon
+  /** Recorded producer or server name shown beside the localized title. */
+  sourceLabel?: string
+  /** Recorded one-line account shown without expanding the original body. */
+  summary?: string
   compact?: true
 } {
   const source = record(node.source)
   const kind = field(source, 'kind')
+  const summary = field(source, 'summary')
   let title: ChatKey = 'message.trigger.request'
   let icon: TurnTriggerIcon = 'request'
+  let sourceLabel = ''
   switch (kind) {
     case 'retry':
       if (node.content.length === 0) return { title: 'message.continuation.requested', icon: 'continue', compact: true }
@@ -61,6 +83,11 @@ export function turnTriggerDetails(node: ContextMessageNode): {
     case 'subagent-settled':
       title = subagentTitle(source.stopReason)
       icon = 'subagent'
+      break
+    case 'mcp-notification':
+      title = 'message.trigger.mcp'
+      icon = 'plugin'
+      sourceLabel = field(source, 'serverName')
       break
     case 'webhook': {
       const github = field(source, 'provider') === 'github'
@@ -84,5 +111,9 @@ export function turnTriggerDetails(node: ContextMessageNode): {
       // Custom sources remain visible without attributing unrecorded identity or success.
       break
   }
-  return { title, icon }
+  return {
+    title, icon,
+    ...sourceLabel ? { sourceLabel } : {},
+    ...summary ? { summary } : {},
+  }
 }

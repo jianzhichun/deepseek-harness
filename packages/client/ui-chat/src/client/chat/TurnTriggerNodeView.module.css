@@ -8,11 +8,13 @@
 @media (hover: hover) {
   .root:hover { background: var(--dsw-alias-turn-trigger-bg-hover, var(--dsw-alias-interactive-bg-hover)); }
 }
+.mainRow { display: flex; align-items: flex-start; min-width: 0; }
 .header {
   display: flex;
-  align-items: center;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
   gap: 10px;
-  width: 100%;
   padding: 12px 16px;
   border: 0;
   background: none;
@@ -25,7 +27,7 @@
 @media (hover: hover) {
   .header:hover { color: var(--dsw-alias-label-secondary); }
 }
-.icon { display: inline-flex; flex: none; color: inherit; }
+.icon { display: inline-flex; flex: none; margin-top: 3px; color: inherit; }
 .continuation {
   display: flex;
   align-items: center;
@@ -37,9 +39,32 @@
   line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
   overflow-wrap: anywhere;
 }
-.title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--dsh-content-font-size, 14px); }
-.time { flex: none; margin-left: auto; color: inherit; font: var(--dsw-font-xxs-12); }
-.chevron, .openChevron { flex: none; color: inherit; }
+.heading { flex: 1; min-width: 0; }
+.titleLine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.title { min-width: 0; overflow-wrap: anywhere; font-size: var(--dsh-content-font-size, 14px); line-height: 20px; }
+.source { min-width: 0; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); overflow-wrap: anywhere; }
+.summary { display: block; margin-top: 4px; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); overflow-wrap: anywhere; }
+.sender {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  margin: 12px 12px 12px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-xxs-12);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.senderAction { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; cursor: pointer; }
+.senderIcon { display: inline-flex; flex: none; }
+@media (hover: hover) {
+  .senderAction:hover { color: var(--dsw-alias-label-primary); }
+}
+.time { flex: none; margin-left: auto; padding-top: 2px; color: inherit; font: var(--dsw-font-xxs-12); }
+.chevron, .openChevron { flex: none; margin-top: 4px; color: inherit; }
 .openChevron { transform: rotate(180deg); }
 .body { padding: 0 16px 12px 40px; }
 .explanation { margin: 8px 0; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }

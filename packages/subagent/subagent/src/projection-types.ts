@@ -5,6 +5,21 @@
  */
 
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
+import type { SessionProjectionSummaryExcluded } from '@deepseek-ai/dsh-session-projection/types'
+
+/** One received Agent message retained for the collaboration timeline. */
+export interface SubagentMessageProjectionEntry {
+  /** Event sequence in the receiving Session. */
+  readonly seq: SessionSeq
+  /** Event commit time in epoch milliseconds. */
+  readonly time: number
+  /** Sending Agent's Session identity. */
+  readonly senderSessionId: SessionId
+  /** Recorded full Agent path, or an empty string on historical messages. */
+  readonly senderName: string
+  /** Text body without the producer's attribution prefix; rich content stays in the linked Session. */
+  readonly text: string
+}
 
 /** Known child modes with their creation labels and names, shared by catalog views. */
 export type KnownSubagentCatalogFields =
@@ -93,6 +108,8 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
     /** Direct children in parent catalog event order, excluding fork-inherited facts. */
     subagentCatalog: SubagentCatalogEntry[]
+    /** Received Agent messages used only by the collaboration timeline, never Session list summaries. */
+    subagentMessages: SessionProjectionSummaryExcluded<readonly SubagentMessageProjectionEntry[]>
     /** Active-turn duration and latest closed-turn completion for a descriptor-backed subagent session. */
     subagentTiming: SubagentTimingProjection
     /**

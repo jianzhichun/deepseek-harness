@@ -205,6 +205,8 @@ interface AgentMessageSource {
   readonly form: 'relay'
   /** Session id of the Agent whose tool call produced the message. */
   readonly senderSessionId: SessionId
+  /** Full model-facing Agent path recorded at delivery; absent on historical messages. */
+  readonly senderName?: string
 }
 ```
 
@@ -251,6 +253,24 @@ type SubagentInterruptAuthority =
 ## 持久枚举
 
 父级拥有的 `subagentCatalog` 投影列出所有本地子级及 parent 投递的外部子级。caller 投递的外部执行由调用方负责成员关系与结果收集；本地工作流子级在完成后仍可被发现。外部条目携带 `mode: 'external'`，不能打开子 Session 或接受后续消息。目录在创建时记录成员关系，不携带执行状态。`list_agents` 展示根和可达的可继续后代，其活跃状态为 `running` 或 `inactive`；参见[控制工具](../../packages/subagent/tool-subagent-control/README.zh.md#list_agents)。
+
+不进入 Session 摘要的 `subagentMessages` 投影保留已接收的 Agent 消息，供协作时间线使用。文本不含生产方的归属前缀；富内容仍通过接收方 Session 查看。
+
+```ts type-equiv
+/** One received Agent message retained for the collaboration timeline. */
+interface SubagentMessageProjectionEntry {
+  /** Event sequence in the receiving Session. */
+  readonly seq: SessionSeq
+  /** Event commit time in epoch milliseconds. */
+  readonly time: number
+  /** Sending Agent's Session identity. */
+  readonly senderSessionId: SessionId
+  /** Recorded full Agent path, or an empty string on historical messages. */
+  readonly senderName: string
+  /** Text body without the producer's attribution prefix; rich content stays in the linked Session. */
+  readonly text: string
+}
+```
 
 ## 结果与后端句柄
 

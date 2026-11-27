@@ -1518,6 +1518,11 @@
     },
     {
       "doc": "docs/subsystems/subagent.md",
+      "symbol": "SubagentMessageProjectionEntry",
+      "source": "packages/subagent/subagent/src/projection-types.ts"
+    },
+    {
+      "doc": "docs/subsystems/subagent.md",
       "symbol": "SubagentSettledMessageSource",
       "source": "packages/subagent/subagent/src/continuation-messages.ts"
     },

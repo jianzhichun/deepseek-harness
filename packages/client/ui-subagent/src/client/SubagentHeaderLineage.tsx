@@ -12,6 +12,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { NS } from './locales.ts'
+import { AgentMessageTimeline } from './AgentMessageTimeline.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-token-meter/client'
 import type {} from '@deepseek-ai/dsh-agent-team/client'
@@ -28,9 +29,13 @@ type Catalogs = Readonly<Record<SessionId, SubagentCatalogSnapshot>>
 export type SubagentCatalogInjected = {
   openChild: (address: SubagentAddress) => void
   openChildAside: (address: SubagentAddress) => void
+  /** Open a message's receiving Session in the main Conversation. */
+  openSession: (sessionId: SessionId) => void
   refreshProjection: (parentSessionId: SessionId) => void
   /** Read this catalog and its direct children after explicit activation or retry. */
   prepareCatalog: (parentSessionId: SessionId) => Promise<void>
+  /** Read every reachable local catalog and message projection in this tree. */
+  prepareTree: (rootSessionId: SessionId) => Promise<void>
 }
 
 /** Root catalog actions and availability of its optional footer. */
@@ -501,7 +506,7 @@ type CatalogDropdownProps = CatalogDropdownSharedProps & (
 function CatalogDropdown(props: CatalogDropdownProps) {
   const {
     rootSessionId, currentSessionId, displayTitle, openTitle, variant,
-    useSessions, useSessionStatus, openChild, openChildAside, prepareCatalog, t, hasSharedTasks = false,
+    useSessions, useSessionStatus, openChild, openChildAside, openSession, prepareCatalog, prepareTree, t, hasSharedTasks = false,
   } = props
   const ancestorSwitcher = variant === 'switcher' && openTitle !== undefined
   const projections = useSessions(state => state.projectionsBySession)
@@ -528,6 +533,11 @@ function CatalogDropdown(props: CatalogDropdownProps) {
   const prepareLevel = (sessionId: SessionId): void => {
     void prepareCatalog(sessionId).catch((error: unknown) => {
       console.error('[ui-subagent] catalog discovery failed:', error)
+    })
+  }
+  const prepareVisibleTree = (): void => {
+    void prepareTree(rootSessionId).catch((error: unknown) => {
+      console.error('[ui-subagent] tree discovery failed:', error)
     })
   }
   const [open, setOpen] = useState(false)
@@ -745,7 +755,7 @@ function CatalogDropdown(props: CatalogDropdownProps) {
               }
               pinnedRef.current = true
               if (!open) changeOpen(true)
-              prepareLevel(rootSessionId)
+              prepareVisibleTree()
               queueMicrotask(() => { menuRef.current?.focus() })
             }
             : () => {
@@ -758,7 +768,7 @@ function CatalogDropdown(props: CatalogDropdownProps) {
             event.preventDefault()
             if (variant === 'count' && !allowsHoverOpen()) pinnedRef.current = true
             if (!open) changeOpen(true)
-            prepareLevel(rootSessionId)
+            prepareVisibleTree()
             queueMicrotask(() => { focusAt(0) })
           }}
         >
@@ -821,6 +831,14 @@ function CatalogDropdown(props: CatalogDropdownProps) {
                 t={t}
               />
             </div>
+            <AgentMessageTimeline
+              rootSessionId={rootSessionId}
+              projections={projections}
+              summaries={summaries}
+              openSession={openSession}
+              closeCatalog={() => { changeOpen(false) }}
+              t={t}
+            />
             {props.renderFooter?.()}
           </div>
         </MenuSurface>
@@ -852,7 +870,7 @@ export function SubagentCatalogAction(props: SubagentCatalogActionProps) {
 /** Bind task-board visibility only in root conversations. */
 function RootCatalogAction({
   sessionId, useProjection, useSessions, useSessionStatus, useFooterAvailable,
-  openChild, openChildAside, refreshProjection, prepareCatalog, t, renderSlot,
+  openChild, openChildAside, openSession, refreshProjection, prepareCatalog, prepareTree, t, renderSlot,
 }: SubagentCatalogActionProps) {
   const hasSharedTasks = useProjection('agentTeam', team => team?.enabled === true
     && team.tasks.some(task => task.status !== 'deleted'))
@@ -870,8 +888,10 @@ function RootCatalogAction({
       useSessionStatus={useSessionStatus}
       openChild={openChild}
       openChildAside={openChildAside}
+      openSession={openSession}
       refreshProjection={refreshProjection}
       prepareCatalog={prepareCatalog}
+      prepareTree={prepareTree}
       t={t}
     />
   )
@@ -884,7 +904,7 @@ function RootCatalogAction({
  */
 export function SubagentHeaderLineage({
   lineageSessionId, displayTitle, openTitle,
-  useSessions, useSession, useSessionStatus, openChild, openChildAside, refreshProjection, prepareCatalog, t,
+  useSessions, useSession, useSessionStatus, openChild, openChildAside, openSession, refreshProjection, prepareCatalog, prepareTree, t,
 }: SubagentHeaderLineageProps) {
   const address = useSession(session => session.subagent?.address)
   const parentId = useSessions((state) => {
@@ -895,7 +915,10 @@ export function SubagentHeaderLineage({
     const summary = state.byId[lineageSessionId]
     return summary?.origin === 'subagent' ? summary.parentId : undefined
   })
-  const shared = { useSessions, useSessionStatus, openChild, openChildAside, refreshProjection, prepareCatalog, t }
+  const shared = {
+    useSessions, useSessionStatus, openChild, openChildAside, openSession,
+    refreshProjection, prepareCatalog, prepareTree, t,
+  }
   // Root sessions carry no breadcrumb; their descendant count lives in the
   // header actions band (SubagentCatalogAction).
   if (parentId === undefined) return null
