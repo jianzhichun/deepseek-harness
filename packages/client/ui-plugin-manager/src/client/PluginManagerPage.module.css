@@ -402,10 +402,17 @@
   justify-content: center;
   width: var(--card-icon-size);
   height: var(--card-icon-size);
+  line-height: 0;
   /* The same hairline frame as the component rows below. */
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-lg);
   color: var(--dsw-alias-label-secondary);
+}
+
+.cardIcon > svg,
+.cardIcon > img {
+  display: block;
+  flex: none;
 }
 
 /* A card's reason lines start under its title. */

@@ -75,6 +75,13 @@
   width: 26px;
   height: 26px;
   color: var(--dsw-alias-label-secondary);
+  line-height: 0;
+}
+
+.entryIcon > svg,
+.entryIcon > img {
+  display: block;
+  flex: none;
 }
 
 /* The capsule's placeholder cube on ink one step quieter than a registered
