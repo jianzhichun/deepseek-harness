@@ -274,6 +274,10 @@ const SINGLE_SESSION: DeclaredSpec = { kind: 'single', scope: 'session' }
 const CHAIN_ROOT: DeclaredSpec = { kind: 'chain', scope: 'root' }
 const CHAIN_SESSION: DeclaredSpec = { kind: 'chain', scope: 'session' }
 
+function BrokenFallback(): ReactNode {
+  throw new Error('fallback boom')
+}
+
 /** Chain entry literal: top-level select, priority in the options bag (the StoredEntry chain shape). */
 const chainEntryOf = (partial: {
   component: unknown
@@ -394,6 +398,28 @@ describe('child outlets and the renderSlot binding', () => {
     spy.mockRestore()
     expect(view.container.textContent).toBe('alive')
     expect(view.container.querySelector('[data-slot-error]')).not.toBeNull()
+  })
+
+  it('contains a keyed fallback failure to its cell and remounts it when the key changes', () => {
+    const h = makeHost()
+    h.declare('k.keyed', { kind: 'keyed', scope: 'root' })
+    let entryKey = 'bad'
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { view } = mountRoot(h, { 'k.keyed': { kind: 'keyed', scope: 'root' } }, renderSlot => <>
+      <main>{renderSlot('k.keyed', {}, {
+        entryKey,
+        fallback: entryKey === 'bad' ? <span><BrokenFallback /></span> : <span>recovered</span>,
+      })}</main>
+      <aside>alive</aside>
+    </>)
+    expect(view.container.querySelector('aside')!.textContent).toBe('alive')
+    expect(view.container.querySelector('main [data-slot-error="k.keyed"]')).not.toBeNull()
+    entryKey = 'good'
+    act(() => { h.add('root', { component: () => null }) })
+    expect(view.container.querySelector('main')!.textContent).toBe('recovered')
+    expect(view.container.querySelector('[data-slot-error]')).toBeNull()
+    expect(spy.mock.calls.some(([message]) => String(message).includes("slot entry crashed in 'k.keyed'"))).toBe(true)
+    spy.mockRestore()
   })
 })
 

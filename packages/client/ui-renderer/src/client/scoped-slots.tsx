@@ -1444,7 +1444,14 @@ function renderOutletContent(
     const entry = host.entriesOfSlot(slotKey).find(e => e.options.key === opts?.entryKey)
     if (!entry) {
       const occupied = entries.some(e => e.options.key === opts?.entryKey)
-      return occupied ? deadCell() : <>{opts?.fallback ?? null}</>
+      // The owner supplied this fallback, so no registrant should abdicate.
+      // Contain components it wraps (for example a plugin-provided guide icon)
+      // to this cell, and let a new dispatch key start with a fresh boundary.
+      return occupied ? deadCell() : (
+        <SlotErrorBoundary slotKey={slotKey} anchor={Anchor} key={opts?.entryKey} onEntryError={() => {}}>
+          {opts?.fallback ?? null}
+        </SlotErrorBoundary>
+      )
     }
     return guarded(entry, entryKeyOf(entry))
   }
