@@ -1,54 +1,62 @@
-/* The guide body's own sheet: its domain owns these rules, so the shell's
-   stylesheet does not carry them. Tokens only. */
+/* The guide is a tool browser: search stays available while the responsive
+   card grid grows, instead of turning every new plugin into another row. */
 
-/* The capsules form one centred column at the column's own 14px gap, lifted
-   above the body's middle by the spacer below. The minimum height centres a
-   short guide while allowing a tall guide to grow into the pane's scroller. */
 .guide {
   --dsl-guide-entry-radius: var(--dsw-radius-xl);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  align-items: center;
-  justify-content: center;
   box-sizing: border-box;
-  min-height: 100%;
-  padding: 0 24px;
+  height: 100%;
+  min-height: 0;
+  padding: 0 20px 28px;
+  overflow-y: auto;
 }
 
-/* The lift, as a share of the pane's height (a column flex basis resolves
-   against it): the centred column rises 5% of the pane, and a short pane
-   gives it up before the capsules clip. */
-.guide::after {
-  content: '';
-  flex: 0 1 10%;
+/* The opaque row masks scrolled cards; the input alone would leave a gap
+   above its rounded outline where the previous row showed through. */
+.searchRow {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto 12px;
+  padding: 16px 0 8px;
+  background: var(--dsw-alias-bg-base);
 }
 
-/* The guide tab's own compass above the capsules, at 56px on watermark ink —
-   not a control. The ink uses the pure-gray guide-hero token
-   because the label aliases all ride the bluish ramp, whose cast shows at
-   this size. Its margin over the column's gap holds the first capsule 30px
-   below it; the capsules keep the bare gap between them. */
-.hero {
+.search {
+  width: 100%;
+}
+
+/* Fixed minimum tracks keep labels readable; auto-fill uses wide panes without
+   stretching a handful of cards into oversized pills. */
+.entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.entryCell {
   display: flex;
-  margin-bottom: 16px;
-  color: var(--dsw-specific-guide-hero);
+  min-width: 0;
 }
 
-/* A filled pill, 380px wide by default, its icon and text anchored at the
-   left inset; `max-width: 100%` shrinks it inside the column's own 24px
-   insets, so a narrow pane still keeps that gutter. The 56px minimum is the
-   title-only height; a capsule with a description grows on its vertical
-   padding. Long text ellipsizes inside rather than widening it. */
+/* Every card in a grid row shares its height, including the More card. */
 .entry {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
   box-sizing: border-box;
-  width: 380px;
-  max-width: 100%;
-  min-height: 56px;
-  padding: 14px 20px;
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
   color: var(--dsw-alias-label-primary);
   font: inherit;
   text-align: left;
@@ -64,9 +72,7 @@
   }
 }
 
-/* A fixed 26px box — the described glyph's size — so an entry's glyph sits
-   centred and every capsule's words start at the same left edge while glyph
-   sizes differ. */
+/* The fixed slot aligns every title even when image viewBoxes differ. */
 .entryIcon {
   display: flex;
   flex: none;
@@ -84,14 +90,10 @@
   flex: none;
 }
 
-/* The capsule's placeholder cube on ink one step quieter than a registered
-   glyph's, marking the unclaimed slot. */
 .placeholderInk {
   color: var(--dsw-alias-label-tertiary);
 }
 
-/* The capsule's words in one column beside the glyph: the title, and the
-   description while the guide shows one. */
 .entryText {
   display: flex;
   flex: 1;
@@ -103,33 +105,48 @@
 .entryTitle {
   overflow: hidden;
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* One line under the title on the quieter ink; it ellipsizes like the title. */
+/* Descriptions remain available in large sets; one line is enough to tell
+   neighbouring tools apart without making the grid uneven. */
 .entryDescription {
   overflow: hidden;
   color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* The chip title's compass, beside the label the strip lays out; the glyph
-   draws on currentColor, so this ink is the chip rendering's own. */
+.noResults {
+  margin: 32px auto;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* The chip title's compass, beside the label the strip lays out. */
 .titleIcon {
   flex: none;
   color: var(--dsw-alias-label-tertiary);
 }
 
-.entryCell { width: 380px; max-width: 100%; }
-
-/* The More card keeps the capsule width inside the menu's anchor wrapper. */
-.moreAnchor { display: flex; width: 380px; max-width: 100%; }
+.moreAnchor {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
 
 .moreAnchor .entry[aria-expanded='true'] { background: var(--dsw-alias-interactive-bg-hover); }
 
 .moreMenu { width: max-content; max-width: min(480px, calc(100vw - 24px)); }
+
+@media (max-width: 480px) {
+  .guide { padding-inline: 14px; }
+}

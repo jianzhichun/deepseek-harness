@@ -148,12 +148,21 @@ describe('GuideBody', () => {
     expect(more.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('chooses description density from the visible cards', () => {
-    const cards = [box('a', 10, Glyph, 'a desc'), box('b', 20), box('c', 30), box('d', 40), box('e', 50)]
-    const b = mountGuide(cards, undefined, [], ['e:e-50'])
-    expect(b.view.container.querySelector('[data-sidebar-right-guide-entry="a"]')?.textContent).toBe('a titlea desc')
-    act(() => { b.entryPins.set([]) })
-    expect(b.view.container.querySelector('[data-sidebar-right-guide-entry="a"]')?.textContent).toBe('a title')
+  it('filters cards by their searchable text and restores the full grid when cleared', () => {
+    const files = box('files', 10, Glyph, 'Browse files')
+    const terminal = box('terminal', 20, Glyph, 'Run commands')
+    const notes = box('notes', 30, Glyph, 'Write notes')
+    const b = mountGuide([files, terminal, notes], undefined, [], [], true)
+    const search = b.view.getByRole('searchbox', { name: 'Search tools' })
+    fireEvent.change(search, { target: { value: 'commands' } })
+    expect(b.boxes()).toEqual(['terminal'])
+    expect(b.view.queryByRole('button', { name: 'More tools' })).toBeNull()
+    fireEvent.change(search, { target: { value: 'missing' } })
+    expect(b.boxes()).toEqual([])
+    expect(b.view.getByText('No matching tools')).toBeDefined()
+    fireEvent.change(search, { target: { value: '' } })
+    expect(b.boxes()).toEqual(['files', 'terminal', 'notes'])
+    expect(b.view.getByRole('button', { name: 'More tools' })).toBeDefined()
   })
 
   it('shows configured guide bindings and omits cleared key labels', () => {
@@ -209,21 +218,18 @@ describe('GuideBody', () => {
     cleanup()
   })
 
-  it('shows an entry\'s description while at most four entries are listed, and drops every description past that', () => {
+  it('keeps descriptions available when the grid grows beyond four cards', () => {
     const four = [box('a', 10, Glyph, 'a desc'), box('b', 20), box('c', 30, undefined, 'c desc'), box('d', 40)]
     const { view, guideEntries } = mountGuide(four)
     const capsule = (kind: string) => view.container.querySelector(`[data-sidebar-right-guide-entry="${kind}"]`)
-    // At four: a capsule with a description carries it under the title at the larger glyph; one without stays title-only.
     expect(capsule('a')?.textContent).toBe('a titlea desc')
     expect(capsule('a')?.querySelector('[data-guide-glyph]')?.getAttribute('data-guide-glyph')).toBe('26')
     expect(capsule('b')?.textContent).toBe('b title')
-    // The placeholder follows the described size exactly as a registered glyph does.
     expect(capsule('c')?.querySelector('svg')?.getAttribute('width')).toBe('26')
-    // A fifth entry tips the whole guide back to titles alone, at the title-only glyph size.
     act(() => { guideEntries.set([...four, box('e', 50)]) })
-    expect(capsule('a')?.textContent).toBe('a title')
-    expect(capsule('a')?.querySelector('[data-guide-glyph]')?.getAttribute('data-guide-glyph')).toBe('22')
-    expect(capsule('c')?.textContent).toBe('c title')
+    expect(capsule('a')?.textContent).toBe('a titlea desc')
+    expect(capsule('a')?.querySelector('[data-guide-glyph]')?.getAttribute('data-guide-glyph')).toBe('26')
+    expect(capsule('c')?.textContent).toBe('c titlec desc')
     cleanup()
   })
 
