@@ -48,6 +48,28 @@ describe('SidebarRightController — opening', () => {
     expect(() => { controller.dock('pane1' as PaneId) }).toThrow('no session surface is mounted')
   })
 
+  it('opens a selected Session\'s page when the runtime adopts its store', () => {
+    const h = harness({ autoAdopt: false })
+    h.show(SESSION)
+    h.controller.openTab('guide')
+    expect(h.titles()).toEqual([])
+    h.adopt(SESSION, h.instance)
+    expect(h.layout().expanded).toBe(true)
+    expect(h.titles()).toEqual(['tab.guide.title'])
+    h.controller.openTab('guide')
+    expect(h.titles()).toEqual(['tab.guide.title'])
+  })
+
+  it('drops a deferred open when its Session leaves the screen before adoption', () => {
+    const h = harness({ autoAdopt: false })
+    h.show(SESSION)
+    h.controller.openTab('guide')
+    h.show(undefined)
+    h.adopt(SESSION, h.instance)
+    expect(h.titles()).toEqual([])
+    expect(h.controller.active()).toBeUndefined()
+  })
+
   it('publishes the on-screen Session only when it changes', () => {
     const h = harness()
     const seen: (string | undefined)[] = []
@@ -755,11 +777,16 @@ describe('SidebarRightController — the on-screen Session', () => {
     expect(controller.isExpanded()).toBe(false)
   })
 
-  it('refuses writes for an on-screen Session whose store the runtime has not minted', () => {
-    const { controller, show } = harness()
-    show('s-unminted' as SessionId)
-    expect(() => { controller.openResource('dsh-resource://file/session/s-test/a.txt') }).toThrow('no session surface is mounted')
-    expect(controller.active()).toBeUndefined()
+  it('defers navigation for an on-screen Session until the runtime mints its store', () => {
+    const h = harness({ autoAdopt: false })
+    const session = 's-unminted' as SessionId
+    h.show(session)
+    h.controller.openResource('dsh-resource://file/session/s-test/a.txt')
+    expect(h.controller.active()).toBeUndefined()
+    expect(() => { h.controller.toggleExpanded() }).toThrow('no session surface is mounted')
+    h.adopt(session, h.instance)
+    expect(h.controller.active()?.contentId).toBe('dsh-resource://file/session/s-test/a.txt')
+    expect(h.controller.isExpanded()).toBe(true)
   })
 
   it('treats panes its seat has not measured as having room', () => {

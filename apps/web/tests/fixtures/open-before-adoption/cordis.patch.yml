@@ -1,0 +1,3 @@
+- insert:
+    - id: test-open-before-adoption
+      name: '@deepseek-ai/dsh-test-open-before-adoption'

@@ -323,6 +323,17 @@ describe('ui-sidebar-right apply', () => {
     expect(entryActions.getSnapshot()).toBe(true)
   })
 
+  it('drops deferred navigation when unloaded before the Session store is adopted', async () => {
+    const { ctx, current, fiber, seat } = await boot()
+    const handle = seat('rightbar.session').store as ReturnType<typeof createSidebarRightStore>
+    current.set({ key: SESSION })
+    ctx.sidebarRight.openTab('guide')
+    await fiber.dispose()
+    const instance = handle.create(SESSION)
+    expect(instance.getSnapshot().bySession[SESSION]).toBeUndefined()
+    expect(ctx.get('sidebarRight')).toBeUndefined()
+  })
+
   it('takes every registration and both faces back when disposed, aborting the open records, so a reload registers again', async () => {
     const { ctx, registered, dictionaries, current, fiber, seat, injectedOf } = await boot()
     const injected = injectedOf(seat('rightbar.session')) as SidebarRightInjected

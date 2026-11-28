@@ -11,9 +11,10 @@
  * Conversation fills the main column — from the selection and the main panel,
  * before React renders either change, and publishes it as `mounted`. Every
  * command on the public face acts on that Session through its adopted store; a
- * command with no Session on screen, or with one whose store the runtime has not
- * minted, has nothing to act on and fails loudly rather than writing into a
- * surface nobody is drawing. The seats never publish which Session they draw:
+ * command with no Session on screen fails loudly. Navigation requested after a
+ * Session is named but before its store is minted waits for that store's adoption;
+ * leaving the Session or unloading the plugin cancels the request. Other commands
+ * still require the adopted store. The seats never publish which Session they draw:
  * they report only what they render with, the room their docking kit measured
  * and the automatic fullscreen rule of their frame width.
  *
@@ -80,15 +81,17 @@ interface SidebarRightSessions {
   readonly openTabs: SidebarTabInventory['source']
   /** Each Session's flash source, created on first use and released when the Session is forgotten. */
   readonly flashes: Map<SessionId, SnapshotStore<SidebarRightFlash | undefined>>
+  /** Navigation requests waiting for the on-screen Session's first store adoption. */
+  readonly pendingOpens: Map<SessionId, Array<() => void>>
 }
 
 /**
  * Create the public controller and the plugin-private Session callbacks.
- * Adoption reconciles restored records before any seat renders, then follows commits.
+ * Adoption reconciles restored records before any seat renders, then follows commits and runs deferred navigation.
  * @param tabs - registered tab types.
  * @param pin - resource retention for an occurrence's lifetime.
  * @param host - the viewport rule and focus continuity the commands use.
- * @returns the controller; store adoption and scope removal; naming the on-screen Session; and recording a seat's room rule.
+ * @returns the controller; store adoption and scope removal; naming the on-screen Session; recording a seat's room rule; and teardown.
  */
 export function createSidebarRightController(tabs: SidebarRightTabRegistry, pin: PinResource, host: SidebarRightHost): {
   controller: SidebarRightController
@@ -96,21 +99,32 @@ export function createSidebarRightController(tabs: SidebarRightTabRegistry, pin:
   forget: (sessionId: SessionId) => void
   show: (sessionId: SessionId | undefined) => void
   measure: (sessionId: SessionId, canSplitPane: RoomRule) => void
+  dispose: () => void
 } {
   const adopted = new Map<SessionId, Adoption>()
   const rooms = new Map<SessionId, RoomRule>()
   const onScreen = createSnapshotStore<SessionId | undefined>(undefined)
   const inventory = new SidebarTabInventory()
   const flashes = new Map<SessionId, SnapshotStore<SidebarRightFlash | undefined>>()
-  const controller = new SidebarRightController(tabs, pin, host, { adopted, rooms, onScreen, openTabs: inventory.source, flashes })
+  const pendingOpens = new Map<SessionId, Array<() => void>>()
+  const controller = new SidebarRightController(tabs, pin, host, {
+    adopted, rooms, onScreen, openTabs: inventory.source, flashes, pendingOpens,
+  })
   return {
     controller,
+    dispose: () => { pendingOpens.clear() },
     forget: (sessionId) => {
+      pendingOpens.delete(sessionId)
       inventory.remove(sessionId)
       rooms.delete(sessionId)
       flashes.delete(sessionId)
     },
-    show: (sessionId) => { if (onScreen.getSnapshot() !== sessionId) onScreen.set(sessionId) },
+    show: (sessionId) => {
+      if (onScreen.getSnapshot() !== sessionId) {
+        pendingOpens.clear()
+        onScreen.set(sessionId)
+      }
+    },
     measure: (sessionId, canSplitPane) => { rooms.set(sessionId, canSplitPane) },
     adopt(sessionId, store) {
       adopted.get(sessionId)?.unsubscribe()
@@ -122,6 +136,9 @@ export function createSidebarRightController(tabs: SidebarRightTabRegistry, pin:
       const adoption: Adoption = { store, unsubscribe: store.subscribe(sync) }
       adopted.set(sessionId, adoption)
       sync()
+      const pending = pendingOpens.get(sessionId) ?? []
+      pendingOpens.delete(sessionId)
+      for (const open of pending) open()
       return () => {
         adoption.unsubscribe()
         if (adopted.get(sessionId) === adoption) adopted.delete(sessionId)
@@ -220,6 +237,8 @@ export interface ISidebarRight {
    * renders the selection or panel change that causes it, so every component
    * rendered in that commit reads the arriving Session, and the commands act on
    * it from that commit's effects: its seat mints its store in the same render.
+   * Navigation from those effects waits for that adoption; leaving the Session
+   * or unloading the plugin cancels it before any layout write.
    * Moves only when the on-screen Session changes; the Session's own store
    * commits are silent.
    */
@@ -307,6 +326,7 @@ export class SidebarRightController implements ISidebarRight {
   private readonly rooms: ReadonlyMap<SessionId, RoomRule>
   private readonly closeHandlers = new Map<string, SidebarRightCloseHandler>()
   private readonly flashes: Map<SessionId, SnapshotStore<SidebarRightFlash | undefined>>
+  private readonly pendingOpens: Map<SessionId, Array<() => void>>
 
   /**
    * Register resource cleanup before explicit removal. Failure preserves the tab.
@@ -343,6 +363,7 @@ export class SidebarRightController implements ISidebarRight {
     this.mounted = sessions.onScreen
     this.openTabs = sessions.openTabs
     this.flashes = sessions.flashes
+    this.pendingOpens = sessions.pendingOpens
     this.tabDomain = new TabDomain(this, pin)
   }
 
@@ -378,8 +399,7 @@ export class SidebarRightController implements ISidebarRight {
    * @param options - placement, the opening type, and navigation parameters.
    */
   openResource(address: string, options: SidebarRightOpenResourceOptions = {}): void {
-    const { sessionId, actions } = this.require()
-    this.placeResource(sessionId, actions, address, options)
+    this.withNavigationSurface((sessionId, actions) => { this.placeResource(sessionId, actions, address, options) })
   }
 
   /**
@@ -388,8 +408,7 @@ export class SidebarRightController implements ISidebarRight {
    * @param options - placement and that kind's navigation parameters.
    */
   openTab<K extends string>(kind: K, options: SidebarRightOpenTabOptions<K> = {}): void {
-    const { sessionId, actions } = this.require()
-    this.placeTab(sessionId, actions, kind, options)
+    this.withNavigationSurface((sessionId, actions) => { this.placeTab(sessionId, actions, kind, options) })
   }
 
   /**
@@ -849,6 +868,23 @@ export class SidebarRightController implements ISidebarRight {
    */
   private actionsFor(sessionId: SessionId): SurfaceActions | undefined {
     return this.adopted.get(sessionId)?.store.actions
+  }
+
+  /** Run navigation now, or after the selected Session's store is first adopted; leaving the Session cancels the request. */
+  private withNavigationSurface(open: (sessionId: SessionId, actions: SurfaceActions) => void): void {
+    const sessionId = this.mounted.getSnapshot()
+    if (sessionId === undefined) throw new Error('sidebarRight: no session surface is mounted')
+    const actions = this.actionsFor(sessionId)
+    if (actions !== undefined) {
+      open(sessionId, actions)
+      return
+    }
+    const pending = this.pendingOpens.get(sessionId) ?? []
+    pending.push(() => {
+      const adopted = this.actionsFor(sessionId)
+      if (this.mounted.getSnapshot() === sessionId && adopted !== undefined) open(sessionId, adopted)
+    })
+    this.pendingOpens.set(sessionId, pending)
   }
 
   private require(): { readonly sessionId: SessionId; readonly actions: SurfaceActions } {

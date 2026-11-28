@@ -19,7 +19,7 @@ export const SESSION = 's-test' as SessionId
 const t = ((key: string) => key) as Parameters<typeof guideDefinition>[0]
 
 /** Construct a controller without publishing its Session or creating its surface. */
-export function controllerHarness() {
+export function controllerHarness(options: { autoAdopt?: boolean } = {}) {
   const tabs = new SidebarRightTabRegistry(new Context())
   tabs.register(guideDefinition(t))
   tabs.register({
@@ -33,7 +33,7 @@ export function controllerHarness() {
     closeWithFocus: (_sessionId, _paneId, close) => { close() },
   })
   const instance = createSidebarRightStore(() => ({ kind: 'guide', title: 'seed' })).create()
-  const unadopt = adopt(SESSION, instance)
+  const unadopt = options.autoAdopt === false ? () => {} : adopt(SESSION, instance)
   const layout = (): LayoutState => {
     const surface = instance.getSnapshot().bySession[SESSION]
     if (surface === undefined) throw new Error('expected a surface')
