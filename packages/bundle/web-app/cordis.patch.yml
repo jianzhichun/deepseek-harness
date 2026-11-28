@@ -393,6 +393,16 @@
     - id: ui-workspace
       name: '@deepseek-ai/dsh-client-ui-workspace'
 
+    # The native Session log remains authoritative; Synapse projects it into
+    # the built-in visual map without another server, prompt, or model runtime.
+    - id: synapse
+      name: dsh-synapse
+      config:
+        dataFile: !!js dshHomePath('synapse/workspaces.json')
+        autoProjection: true
+        projectionWorkspaceTitle: DSH 任务
+        trustedHosts: []
+
     # Durable workflow lifecycle as an independent Chat node after the
     # existing generic workflow tool row.
     - id: ui-workflow-run

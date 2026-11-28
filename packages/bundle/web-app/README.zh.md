@@ -33,6 +33,8 @@ kind: "package-bundle"
 
 [Agent Teams UI](../../client/ui-agent-team/README.zh.md) 随本 bundle 加载。在模型与推理等级菜单中按 Session 开启；通过 Subagent 控件打开成员树，下方显示共享任务。
 
+顶部“会话地图”开关打开内置的 [Synapse](https://github.com/liangmianya/dsh-synapse) 画布，把会话、追问与分支组织成可拖拽卡片，原生 Session 日志仍是唯一事实来源。画布只在 `$DSH_HOME/synapse/` 保存布局与短预览，不新增服务器、prompt、模型运行时或工具 schema。
+
 ### 启动 Web GUI
 
 ```sh

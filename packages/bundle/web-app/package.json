@@ -202,7 +202,8 @@
     "@deepseek-ai/dsh-workspace-changes": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "commander": "^15.0.0",
-    "open": "^11.0.2"
+    "open": "^11.0.2",
+    "dsh-synapse": "0.5.11"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
