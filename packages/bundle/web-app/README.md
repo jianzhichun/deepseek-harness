@@ -33,6 +33,8 @@ Start the GUI, open your browser, and start talking to the agent. The flags fine
 
 [Agent Teams UI](../../client/ui-agent-team/README.md) loads with this bundle. Enable it per Session in the model and reasoning menu; shared tasks open below the member tree from the Subagent control.
 
+The **Session map** switch opens the built-in [Synapse](https://github.com/liangmianya/dsh-synapse) canvas: sessions, follow-ups, and forks become draggable cards while native Session logs remain authoritative. The canvas stores layout and short previews under `$DSH_HOME/synapse/`; it does not add a server, prompt, model runtime, or tool schema.
+
 ### Starting the Web GUI
 
 ```sh

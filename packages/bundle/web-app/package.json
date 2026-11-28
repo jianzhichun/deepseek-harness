@@ -213,7 +213,8 @@
     "@deepseek-ai/dsh-creation-recommendations": "workspace:*",
     "@deepseek-ai/dsh-client-ui-creation-recommendations": "workspace:*",
     "@deepseek-ai/dsh-plugin-recommendations": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-plugin-recommendations": "workspace:*"
+    "@deepseek-ai/dsh-client-ui-plugin-recommendations": "workspace:*",
+    "dsh-synapse": "0.5.11"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
